@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clip drawer</title>
+<meta name="claude:search" content="A clipboard history app that installs as a Windows desktop app, a fuller take on Win+V. Everything copied becomes a visual card: text, links, code, colours and pictures. A person searches, pastes, edits, combines, fills in templates and sorts cards into collections. Light glass panels float over a soft peach and sky backdrop, with rounded translucent cards. Also called a clipboard manager or snippet keeper.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access","shortcuts","menu-bar"]}</script>
+<style>
+:root{color-scheme:light;--ink:#14171c;--dim:#4b525c;--blue:#0a63e8;--glass:rgba(255,255,255,.58);--edge:rgba(255,255,255,.85);--fill:rgba(20,30,50,.07);--mono:ui-monospace,"Cascadia Code",Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:15px/1.45 -apple-system,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 336px;overflow:hidden;
+background:radial-gradient(60% 70% at 8% 4%,#ffd2b0,transparent 70%),radial-gradient(55% 65% at 62% 0,#ffe9b8,transparent 70%),radial-gradient(60% 80% at 100% 30%,#a9dcf7,transparent 72%),radial-gradient(70% 70% at 80% 105%,#ffb9b0,transparent 70%),radial-gradient(70% 80% at 10% 100%,#b5e6df,transparent 72%),#f6f3ee}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select,#open{min-height:40px;border:0;background:var(--fill);border-radius:20px;padding:0 16px;cursor:pointer;white-space:nowrap}
+button:hover,select:hover,#open:hover{background:rgba(20,30,50,.13)}
+button.main{background:var(--blue);color:#fff;font-weight:600}button.main:hover{background:#0853c4}
+button.i{width:40px;padding:0;flex:none;display:grid;place-items:center}
+svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);border:1px solid var(--edge);box-shadow:inset 0 1px 0 #fff,0 12px 32px -12px rgba(60,50,70,.32)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-transparency:reduce){:root{--glass:#fbfaf8}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#left{overflow-y:auto;padding:12px 6px 24px 14px;scroll-padding:132px 0 20px;scrollbar-width:thin;scrollbar-color:rgba(20,30,50,.25) transparent}
+#head{position:sticky;top:0;z-index:3;border-radius:24px;padding:8px}
+#head h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#line{display:flex;align-items:center;gap:6px}
+#line>svg{margin-left:10px;flex:none;color:var(--dim)}
+#q{flex:1;min-height:40px;border:0;background:none;outline:none;font-size:18px;padding:0 6px;caret-color:var(--blue)}
+#q::placeholder{color:var(--dim);opacity:1}#q::-webkit-search-cancel-button{display:none}
+#rec{display:flex;align-items:center;gap:8px;padding:0 14px}#rec i{width:8px;height:8px;border-radius:50%;background:#8a919b}#rec.on i{background:#1fa95b}
+#bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:8px;padding:8px 8px 8px 14px;border-radius:16px;background:rgba(255,255,255,.7);font-size:14px}#bar span{flex:1 1 240px}#bar button{background:var(--blue);color:#fff;font-weight:600}
+#tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin-top:6px}
+#tabs button{flex:none;min-height:36px;background:none;color:var(--dim);padding:0 13px;font-size:14px}#tabs button:hover{background:var(--fill)}
+#tabs button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 4px rgba(60,50,70,.22)}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:12px;padding:2px 2px 0}
+#cards h2{grid-column:1/-1;font-size:14px;font-weight:600;color:var(--dim);margin:14px 6px -4px}
+.card{position:relative;display:flex;flex-direction:column;height:136px;padding:0;border-radius:20px;background:rgba(255,255,255,.62);border:1px solid var(--edge);text-align:left;white-space:normal;overflow:hidden;box-shadow:0 4px 14px -8px rgba(60,50,70,.35);contain:content}
+.card:hover{background:rgba(255,255,255,.86)}
+.card[aria-current=true]{background:#fff;outline:2.5px solid var(--blue);outline-offset:1px}
+.card .f{flex:1;min-height:0;margin:13px 15px 0;overflow:hidden;overflow-wrap:anywhere;font-size:14px;line-height:1.4;white-space:pre-line;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;flex-basis:auto;max-height:80px}
+.card .f.big{font-size:18px;line-height:1.25;font-weight:600;letter-spacing:-.01em;display:block;max-height:68px}
+.card.color .f{font-size:18px;font-weight:600}
+.card .f small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:13px;font-weight:400;letter-spacing:0;color:var(--dim);margin-top:5px;line-height:1.4}
+.card .m{display:flex;gap:8px;margin-top:auto;padding:0 15px 10px;font-size:13px;color:var(--dim)}.card .m span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .m b{opacity:0;font-weight:600;color:var(--blue)}.ctrl .card .m b{opacity:1}
+.card.note{background:rgba(255,240,178,.8)}.card.note[aria-current=true]{background:#fff0b2}
+.card.code{background:rgba(24,28,36,.86);color:#eef1f5;border-color:rgba(255,255,255,.3)}.card.code .f{font:13px/1.5 var(--mono);white-space:pre-wrap}.card.code .m{color:#b9c0ca}.card.code .m b,.card.color .m b{color:inherit}
+.card.color .m{color:inherit}
+.card.pic .f{margin:0;max-height:none;display:block}.card.pic img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}.card.pic .m{padding-top:7px}
+.card .no{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:13px;background:var(--blue);color:#fff;font-weight:600;display:grid;place-items:center;font-size:14px}
+mark{background:#ffd54a;color:var(--ink);border-radius:3px}
+#none{max-width:340px;margin:14vh auto 0;text-align:center;font-size:18px;color:var(--dim)}
+#more{display:block;margin:18px auto 0}
+</style>
+<div id="left">
+  <header id="head" class="glass"><h1>Clip drawer</h1>
+    <div id="line">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+      <input id="q" type="search" placeholder="Search" aria-label="Search clips, pictures and notes" autocomplete="off" spellcheck="false">
+      <button id="rec" hidden><i></i><span id="rectext"></span></button>
+      <button id="new" class="i" aria-label="New note" title="New note (Ctrl+N)"><svg viewBox="0 0 24 24"><path d="M12 5H7a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5M10 14l1-3.5L18.500 3l2.500 2.500L13.500 13z"/></svg></button>
+      <button id="gear" class="i" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.700"/><circle cx="8" cy="16" r="2.700"/></svg></button>
+    </div>
+    <nav id="tabs" aria-label="Show"></nav>
+    <div id="bar" role="status" hidden><span id="bartext"></span><button id="baract" hidden></button></div>
+  </header>
+  <div id="cards"></div><p id="none" hidden></p><button id="more" hidden>Show more</button>
+</div>
+
+<style>
+#right{display:flex;flex-direction:column;gap:12px;margin:12px 14px 14px 8px;border-radius:24px;padding:14px;overflow-y:auto;scrollbar-width:thin}
+#go,#tools{display:flex;gap:8px;flex:none}#copy{flex:1;min-height:44px;border-radius:22px;font-size:16px}#del{width:44px;height:44px;border-radius:22px}
+#text{flex:1 0 120px;resize:none;border:0;border-radius:16px;background:rgba(255,255,255,.72);padding:13px 14px;line-height:1.5}#text.code{font:13.5px/1.55 var(--mono)}
+#pic{flex:1 0 170px;border-radius:16px;background:rgba(255,255,255,.5);position:relative}#pic img{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain}
+#meta{margin:0 4px;font-size:13px;color:var(--dim);flex:none}
+#right h3{font-size:13px;font-weight:600;margin:0 4px 6px;color:var(--dim)}
+#bits,#ocr,#blanks{flex:none}
+#bitlist{display:flex;flex-wrap:wrap;gap:6px}#bitlist button{max-width:100%;background:rgba(255,255,255,.75);padding:0 13px;overflow:hidden;text-overflow:ellipsis}#bitlist button:hover{background:#fff}#bitlist b{font-weight:500}#bitlist span{font-size:13px;color:var(--dim);margin-left:7px}
+#ocr p{margin:0 4px 8px;white-space:pre-wrap;max-height:84px;overflow:auto}
+#blanks{display:grid;gap:6px}#blanks label{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:8px;overflow-wrap:anywhere;padding-left:4px}
+input:not(#q){min-height:40px;border:0;border-radius:14px;background:rgba(255,255,255,.8);padding:0 13px;width:100%}
+#tools select{flex:1;width:0;padding:0 12px}#open{display:grid;place-items:center;color:inherit;text-decoration:none;flex:none}
+#stack,#toast{position:fixed;bottom:18px;display:flex;gap:8px;align-items:center;border-radius:26px;padding:6px 6px 6px 18px;min-height:52px;z-index:4;background:rgba(255,255,255,.8)}
+#stack{left:22px}#toast{left:50%;transform:translateX(-50%);max-width:92vw;padding-right:18px;z-index:9}#toast:has(#undo:not([hidden])){padding-right:6px}
+dialog{border:0;border-radius:26px;color:var(--ink);padding:22px;width:min(430px,92vw);background:#fcfbf9;box-shadow:0 30px 80px -20px rgba(40,30,50,.55)}
+dialog::backdrop{background:rgba(60,55,70,.28)}
+dialog h2{margin:0 0 12px;font-size:21px;line-height:1.15}dialog h3{font-size:14px;margin:18px 0 4px}dialog p{margin:4px 0;font-size:14px;color:var(--dim)}
+dialog .r{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}dialog .r span{flex:1}dialog input:not(#q){background:var(--fill)}
+@media(max-width:720px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,3fr) minmax(0,2fr)}#left{padding:10px 10px 16px}#right{margin:0 10px 10px}#cards{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}.card .f.big{font-size:16px;max-height:60px}}
+</style>
+<section id="right" class="glass" aria-label="Selected item">
+  <div id="go"><button id="copy" class="main">Copy</button><button id="del" class="i" aria-label="Delete" title="Delete"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.500h4V7M7 7l.8 12.500h8.400L17 7M10.500 11v5M13.500 11v5"/></svg></button></div>
+  <div id="blanks"></div>
+  <textarea id="text" aria-label="Text, editable"></textarea>
+  <div id="pic"><img id="full" alt=""></div>
+  <p id="meta"></p>
+  <div id="ocr"><h3>Text in this picture</h3><p id="ocrtext"></p><button id="ocrcopy">Copy text</button></div>
+  <div id="bits"><h3>Copy just this</h3><div id="bitlist"></div></div>
+  <div id="tools">
+    <select id="board" aria-label="Keep in a collection"></select>
+    <select id="fix" aria-label="More actions"><option value="">More…</option><option value="stack">Add to stack</option><option value="note">Save as note</option><optgroup label="Copy as"><option value="upper">UPPER CASE</option><option value="lower">lower case</option><option value="title">Title Case</option><option value="line">One line</option><option value="trim">Without extra spaces</option><option value="link">Link without tracking</option></optgroup></select>
+    <a id="open" target="_blank" rel="noopener">Open</a>
+  </div>
+</section>
+<div id="stack" class="glass" hidden><span id="stacktext"></span><button id="stackgo" class="main">Copy together</button><button id="stackno">Cancel</button></div>
+<div id="toast" class="glass" role="status" hidden><span id="toasttext"></span><button id="undo">Undo</button></div>
+
+<dialog id="settings" aria-labelledby="st"><h2 id="st">Settings</h2>
+  <div class="r"><span>Forget clips after</span><select id="days" aria-label="Forget clips after"><option value="1">1 day</option><option value="7">7 days</option><option value="30" selected>30 days</option><option value="0">Never</option></select></div>
+  <p>Notes and collections are always kept.</p>
+  <h3>Programs that are never recorded</h3><div id="blocks"></div>
+  <h3>Collections</h3><div id="boards"></div>
+  <h3>Keys</h3><p id="keys"></p>
+  <div class="r"><button id="folder" hidden>Data folder</button><button id="clear">Clear clips</button><span></span><button id="done" class="main">Done</button></div>
+</dialog>
+<dialog id="name" aria-labelledby="nt"><form method="dialog"><h2 id="nt">New collection</h2><input id="boardname" maxlength="24" placeholder="Work, Addresses, Replies…" aria-label="Collection name" autocomplete="off"><div class="r"><span></span><button type="button" id="nameno">Cancel</button><button id="nameok" class="main" value="ok">Create</button></div></form></dialog>
+
+<script>
+{
+/* ---------- 1. State: everything the app knows lives in these few values ---------- */
+const $ = id => document.getElementById(id);
+const DIR = '~/AppData/Local/ClipDrawer', FILE = DIR + '/data.json';
+const MAX_CLIPS = 1000, MAX_PICS = 200; // loose clips and pictures kept at most
+let items = [];                       // {id, type:'clip'|'note', text, at, board, app?, img?, ocr?}
+let boards = ['Pinned'], blocked = []; // collections, and programs that are never recorded
+let keepDays = 30, paused = false;
+let tab = 'all', selected = null, shown = 120, stack = [];
+let blanks = {};                      // what you typed into a template's blanks
+let desktop = null;                   // Claude's desktop API, only inside the installed app
+let mode = 'opening';                 // 'opening' | 'preview' | 'app'
+let canSave = false, shortcut = '', cameByShortcut = false;
+
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const current = () => items.find(i => i.id === selected);
+
+/* ---------- 2. Rules: adding, recognising, finding and expiring items ---------- */
+function addClip(text, app, img) {
+  if (!text.trim() || blocked.includes(app)) return;
+  const old = items.find(i => i.type === 'clip' && (img ? i.img === img : !i.img && i.text === text));
+  if (old) old.at = Date.now();       // copied again: move it up, no duplicate
+  else { items.push({ id: newId(), type: 'clip', text, at: Date.now(), board: '', app, ...(img && { img }) }); if (img) readPicture(img); }
+  if (!document.hasFocus() && current()?.type !== 'note') selected = null;   // newest first when you come back
+  prune(); save(); draw();
+}
+function prune() {
+  const limit = keepDays ? Date.now() - keepDays * 864e5 : 0; let pics = 0;
+  const loose = items.filter(i => i.type === 'clip' && !i.board).sort((a, b) => b.at - a.at);
+  const drop = new Set(loose.filter((c, n) => c.at < limit || n >= MAX_CLIPS || (c.img && ++pics > MAX_PICS)).map(c => c.id));
+  if (drop.size) items = items.filter(i => !drop.has(i.id));
+}
+const linkOf = t => /^https?:\/\/\S+$/i.test(t.trim()) ? t.trim() : '';
+const colorOf = t => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(t.trim()) ? t.trim() : '';
+const CODE = /[{};]\s*$|^\s*(const|let|var|def|class|import|from|SELECT|npm|git|pip|sudo|docker|ipconfig|function)\s\S|^=[A-Z]+\(|<\/?[a-z]+[^>]*>|=>/m;
+const kind = i => i.type === 'note' ? 'note' : i.img ? 'pic' : linkOf(i.text) ? 'link' : colorOf(i.text) ? 'color' : CODE.test(i.text.slice(0, 5000)) ? 'code' : 'text';
+const KINDS = [['all', 'All'], ['text', 'Text'], ['link', 'Links'], ['pic', 'Pictures'], ['code', 'Code'], ['color', 'Colours'], ['note', 'Notes']];
+const words = () => $('q').value.toLowerCase().split(/\s+/).filter(Boolean);
+const inTab = (i, t) => t === 'all' || (t.startsWith('b:') ? i.board === t.slice(2) : kind(i) === t);
+function results() {
+  const w = words();
+  return items.filter(i => { const all = w.length && `${i.text} ${i.ocr || ''} ${i.app || ''} ${i.board}`.toLowerCase(); return inTab(i, tab) && w.every(x => all.includes(x)); })
+    .sort((a, b) => b.at - a.at);
+}
+// Useful pieces inside a longer text: [label, value]
+function parts(text) {
+  const t = text.slice(0, 20000), out = [], add = (label, re, ok = () => true) => { for (const m of t.matchAll(re)) if (ok(m[0]) && m[0] !== t.trim() && !out.some(o => o[1].includes(m[0]))) out.push([label, m[0]]); };
+  add('Link', /https?:\/\/[^\s<>"')]+[^\s<>"').,;:!?]/gi);
+  add('Email', /[\w.+-]+@[\w-]+(\.[\w-]+)+/g);
+  add('UPI ID', /[\w.-]{2,}@[a-z]{2,}(?![\w.-]*\w)/gi);
+  add('Phone', /(?<![\w.])\+?\d[\d ()-]{8,16}\d(?!\w)/g, v => { const n = v.replace(/\D/g, '').length; return n >= 10 && n <= 13; });
+  if (/\b(otp|code|passcode|verification)\b/i.test(t)) add('Code', /(?<![\d+-])\d{4,8}(?![\d-])/g);
+  add('Amount', /(₹|Rs\.? ?|\$|€|£)\s?\d[\d,]*(\.\d+)?/g);
+  const lines = t.split('\n').map(l => l.trim()).filter(Boolean), nums = lines.map(l => /^[₹$€£]?\s?-?\d[\d,]*(\.\d+)?$/.test(l) ? +l.replace(/[^\d.-]/g, '') : NaN);
+  if (nums.length > 1 && nums.every(Number.isFinite)) out.unshift(['Total', String(+nums.reduce((a, b) => a + b, 0).toFixed(6))]);
+  return out.slice(0, 6);
+}
+// Templates: in a note or collection, {name} becomes a box to fill in; {date} and {time} fill themselves.
+const isTemplate = i => i.type === 'note' || i.board;
+const fieldsOf = i => isTemplate(i) && !i.img && !CODE.test(i.text) ? [...new Set([...i.text.matchAll(/\{([\p{L}][\p{L}\d _-]{0,23})\}/gu)].map(m => m[1]))].filter(f => f !== 'date' && f !== 'time') : [];
+function finalText(i) {
+  if (!isTemplate(i) || CODE.test(i.text)) return i.text;
+  const own = blanks[i.id] || {}, auto = { date: new Date().toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' }), time: time(Date.now()) };
+  // In a note with blanks, a first line without any is only a title, so it is left out.
+  const [head, ...rest] = i.text.split('\n'), body = i.type === 'note' && fieldsOf(i).length && rest.join('').trim() && !/\{/.test(head) ? rest.join('\n').trim() : i.text;
+  return body.replace(/\{([\p{L}][\p{L}\d _-]{0,23})\}/gu, (m, f) => own[f] || auto[f] || m);
+}
+// "Copy as…": each entry takes the text and gives back a changed copy; the original stays.
+const FIXES = {
+  upper: t => t.toUpperCase(), lower: t => t.toLowerCase(),
+  title: t => t.toLowerCase().replace(/(^|[\s([{"“-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()),
+  line: t => t.replace(/\s+/g, ' ').trim(),
+  trim: t => t.replace(/[^\S\n]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim(),
+  link: t => { try { const u = new URL(t.trim()); for (const k of [...u.searchParams.keys()]) if (/^(utm_|fbclid$|gclid$|igsh|si$|mc_[ce]id$)/.test(k)) u.searchParams.delete(k); return u.href; } catch { return t; } }
+};
+const time = at => new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+function dayName(at) {
+  const d = new Date(at), n = new Date(), y = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1);
+  return d.toDateString() === n.toDateString() ? 'Today' : d.toDateString() === y.toDateString() ? 'Yesterday' : d.toLocaleDateString([], { day: 'numeric', month: 'long' });
+}
+
+/* ---------- 3. Drawing: turn the state into what you see ---------- */
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+function lit(text, max) {             // the text, starting near the first match, with it highlighted
+  const w = words()[0], at = w ? text.toLowerCase().indexOf(w) : -1;
+  if (at < 0) return [text.slice(0, max)];
+  const from = at > max / 2 ? at - 20 : 0;
+  return [(from ? '…' : '') + text.slice(from, at), el('mark', '', text.slice(at, at + w.length)), text.slice(at + w.length, from + max)];
+}
+function face(i, k) {                 // each kind of clip gets its own look
+  const f = el('span', 'f'), t = i.text.trim();
+  if (k === 'pic') { const p = el('img'); p.alt = i.text; picture(i.img, true).then(u => { p.src = u; }, () => {}); f.append(p); }
+  else if (k === 'link') { let u; try { u = new URL(t); } catch { f.append(...lit(t, 200)); return f; } f.classList.add('big'); const s = el('small'); s.append(...lit(decodeURI2(u.pathname + u.search), 110)); f.append(...lit(u.hostname.replace(/^www\./, ''), 60), s); }
+  else if (k === 'note') { const [a, ...rest] = t.split('\n'); f.classList.add('big'); const s = el('small'); s.append(...lit(rest.join('\n').trim(), 160)); f.append(...(a ? lit(a, 60) : ['Empty note']), s); }
+  else { if (k === 'text' && t.length < 42) f.classList.add('big'); f.append(...lit(k === 'code' ? t : t.replace(/[^\S\n]+/g, ' '), 260)); }
+  return f;
+}
+const decodeURI2 = s => { try { return decodeURIComponent(s); } catch { return s; } };
+const darkInk = c => { const h = c.length === 4 ? [...c.slice(1)].map(x => x + x).join('') : c.slice(1), [r, g, b] = [0, 2, 4].map(n => parseInt(h.substr(n, 2), 16)); return r * .299 + g * .587 + b * .114 > 130; };
+// Cards are kept and reused: one is rebuilt only when something shown on it changed.
+const made = new Map(); let laid = [];
+function card(i, n) {
+  const pos = stack.indexOf(i.id), label = i.board || i.app || (i.type === 'note' ? 'Note' : time(i.at));
+  const look = [i.text, label, n < 9 ? n : '', pos, words()[0] || ''].join('\u0000'), old = made.get(i.id);
+  if (old?.look === look) return old.node;
+  const k = kind(i), b = el('button', 'card ' + k), m = el('span', 'm');
+  b.dataset.id = i.id; if (k === 'color') { b.style.background = colorOf(i.text); b.style.color = darkInk(colorOf(i.text)) ? '#14171c' : '#fff'; }
+  m.append(el('span', '', label)); if (n < 9) m.append(el('b', '', n + 1));
+  b.append(face(i, k), m); if (pos >= 0) b.append(el('span', 'no', pos + 1));
+  made.set(i.id, { look, node: b }); return b;
+}
+function draw() {
+  const found = results(), out = []; let day = '';
+  if (!found.some(i => i.id === selected)) selected = found[0]?.id ?? null;
+  stack = stack.filter(id => items.some(i => i.id === id));
+  found.slice(0, shown).forEach((i, n) => {
+    if (dayName(i.at) !== day) { day = dayName(i.at); if (!made.has(day)) made.set(day, { node: el('h2', '', day) }); out.push(made.get(day).node); }
+    const c = card(i, n), on = String(i.id === selected); if (c.getAttribute('aria-current') !== on) c.setAttribute('aria-current', on); out.push(c);
+  });
+  if (out.length !== laid.length || out.some((c, n) => c !== laid[n])) { $('cards').replaceChildren(...out); laid = out; }
+  if (made.size > 600) { const keep = new Set(out); for (const [k, v] of made) if (!keep.has(v.node)) made.delete(k); }
+  $('more').hidden = found.length <= shown; $('none').hidden = found.length > 0;
+  $('none').textContent = words().length ? 'Nothing matches that search.' : tab === 'note' ? 'Notes you write stay here for good.' : tab.startsWith('b:') ? 'Nothing here yet. Choose a card, then this collection under “Keep in…”.' : tab === 'all' ? 'Copy something in any program. It lands here.' : 'Nothing of this kind yet.';
+  const has = new Set(items.map(kind)), list = [...KINDS.filter(([id]) => id === 'all' || id === tab || has.has(id)), ...boards.map(b => ['b:' + b, b])], sig = JSON.stringify([list, tab]);
+  if ($('tabs').dataset.sig !== sig) { $('tabs').dataset.sig = sig; $('tabs').replaceChildren(...list.map(([id, label]) => { const b = el('button', '', label); b.dataset.tab = id; b.setAttribute('aria-pressed', id === tab); return b; })); }
+  $('stack').hidden = !stack.length; $('stacktext').textContent = `${stack.length} in stack`; $('stackgo').textContent = cameByShortcut ? 'Paste together' : 'Copy together';
+  drawDetail();
+}
+let drawnBlanks = '';
+function drawDetail() {
+  const i = current(); $('right').style.visibility = i ? '' : 'hidden'; if (!i) return;
+  const k = kind(i), url = linkOf(i.text), t = $('text');
+  t.hidden = !!i.img; $('pic').hidden = !i.img; $('fix').hidden = !!i.img;
+  t.classList.toggle('code', k === 'code'); t.placeholder = i.type === 'note' ? 'Write here. The first line is the title. Put {name} where something changes each time.' : '';
+  if (!i.img && (t.dataset.id !== i.id || t.value !== i.text)) { t.value = i.text; t.dataset.id = i.id; t.scrollTop = 0; }
+  if (i.img && $('full').dataset.img !== i.img) { $('full').dataset.img = i.img; $('full').removeAttribute('src'); $('full').alt = i.text; picture(i.img).then(u => { if (current()?.img === i.img) $('full').src = u; }, () => { $('full').alt = 'This picture could not be opened.'; delete $('full').dataset.img; }); }
+  $('copy').textContent = cameByShortcut ? 'Paste' : 'Copy'; $('fix').querySelector('[value=stack]').textContent = stack.includes(i.id) ? 'Take off stack' : 'Add to stack';
+  $('open').hidden = !url; if (url) $('open').href = url; else $('open').removeAttribute('href');
+  $('fix').querySelector('[value=link]').hidden = !url;
+  $('board').replaceChildren(...[['', 'Keep in…'], ...boards.map(b => [b, b]), ['+', 'New collection…']].map(([v, l]) => { const o = el('option', '', l); o.value = v; return o; })); $('board').value = i.board;
+  $('meta').textContent = `${i.app || (i.type === 'note' ? 'Note' : 'Copied')}, ${dayName(i.at).replace(/^[TY]/, c => c.toLowerCase())} at ${time(i.at)}, ${i.img ? i.text.replace('Image ', '') : i.text.length.toLocaleString() + ' characters'}`;
+  $('ocr').hidden = !i.ocr; $('ocrtext').textContent = i.ocr || '';
+  const p = parts(i.img ? i.ocr || '' : i.text); $('bits').hidden = !p.length;
+  $('bitlist').replaceChildren(...p.map(([label, v]) => { const b = el('button'); b.dataset.v = v; b.append(el('b', '', v), el('span', '', label)); b.title = v; return b; }));
+  const f = fieldsOf(i), key = i.id + f.join('|'); $('blanks').hidden = !f.length;
+  if (key !== drawnBlanks) { drawnBlanks = key; $('blanks').replaceChildren(...f.map((x, n) => { const l = el('label', '', x), e = el('input'); e.id = 'blank-' + n; e.dataset.f = x; e.autocomplete = 'off'; e.value = blanks[i.id]?.[x] || ''; l.append(e); return l; })); }
+}
+// Pictures are PNG files beside the data file. Small ones are for the list.
+const seen = new Map();
+function picture(name, small) {
+  const key = name + (small ? '.small' : '');
+  if (seen.has(key)) return seen.get(key);
+  if (!desktop?.fs) return seen.get(name) ?? Promise.reject(new Error('no file'));
+  const p = desktop.fs.readFile(`${DIR}/images/${key}.png`, 'base64').then(b => 'data:image/png;base64,' + b);
+  if (small) seen.set(key, p);
+  p.catch(() => seen.delete(key)); return p;
+}
+let toastTimer, undoing = null;
+function toast(text, undo) {
+  $('toasttext').textContent = text; $('undo').hidden = !undo; undoing = undo || null; $('toast').hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, undo ? 7000 : 2200);
+}
+function banner(text, label, act) {
+  $('bar').hidden = !text; $('bartext').textContent = text || '';
+  $('baract').hidden = !label; $('baract').textContent = label || ''; $('baract').onclick = act || null;
+}
+
+/* ---------- 4. Actions: what the buttons and keys do ---------- */
+function select(id, scroll) {
+  selected = id; draw();
+  if (scroll) $('cards').querySelector('[aria-current=true]')?.scrollIntoView({ block: 'nearest' });
+}
+// Puts something on the clipboard; if the shortcut opened the window, also pastes it where you were.
+async function deliver(text, img) {
+  const back = cameByShortcut && !!desktop?.window;
+  try {
+    if (img) { if (mode !== 'app') return toast('Pictures can be copied in the installed app.'); ownPicture = Date.now(); if (!await ask('IMG ' + img)) throw 0; }
+    else await navigator.clipboard.writeText(text);
+  } catch { return toast('Copying did not work. Try once more.'); }
+  if (!back) return toast('Copied. Press Ctrl+V where you want it.');
+  const marked = await ask('MARK'); cameByShortcut = false;
+  await desktop.window.hide().catch(() => {});
+  if (!marked || !await ask('PASTE')) toast('Copied. Press Ctrl+V where you want it.');
+  draw();
+}
+function copy() {
+  const i = current(); if (!i || !i.text) return;
+  const empty = fieldsOf(i).find(f => !blanks[i.id]?.[f]);
+  if (empty) { [...$('blanks').querySelectorAll('input')].find(e => e.dataset.f === empty)?.focus(); return toast(`Fill in “${empty}” first.`); }
+  deliver(finalText(i), i.img);
+}
+function newNote(text = '') {
+  const n = { id: newId(), type: 'note', text, at: Date.now(), board: tab.startsWith('b:') ? tab.slice(2) : '' };
+  items.push(n); if (tab !== 'note' && !n.board) tab = 'all'; $('q').value = ''; selected = n.id;
+  save(); draw(); $('left').scrollTop = 0; $('text').focus();
+}
+function remove(ids, label) {
+  const gone = items.filter(i => ids.has(i.id)); if (!gone.length) return;
+  items = items.filter(i => !ids.has(i.id)); save(); draw();
+  toast(label, () => { items.push(...gone.filter(g => !items.some(i => i.id === g.id))); save(); selected = gone[0].id; draw(); });
+}
+function togglePick(id) { const i = items.find(x => x.id === id); if (!i || i.img) return i && toast('Pictures cannot join a stack.'); stack = stack.includes(id) ? stack.filter(x => x !== id) : [...stack, id]; select(id); }
+$('new').onclick = () => newNote();
+$('copy').onclick = copy;
+$('stackgo').onclick = async () => { const t = stack.map(id => finalText(items.find(i => i.id === id))).join('\n'); stack = []; await deliver(t); draw(); };
+$('stackno').onclick = () => { stack = []; draw(); };
+$('bitlist').onclick = e => { const b = e.target.closest('button'); if (b) deliver(b.dataset.v); };
+$('ocrcopy').onclick = () => deliver(current()?.ocr || '');
+$('fix').onchange = () => { const v = $('fix').value, f = FIXES[v], i = current(); $('fix').value = ''; if (v === 'stack') return togglePick(selected); if (v === 'note') return i && newNote(i.text); if (f && i) deliver(f(finalText(i))); };
+$('del').onclick = () => { const i = current(); if (i) remove(new Set([i.id]), i.type === 'note' ? 'Note deleted' : 'Clip deleted'); };
+$('undo').onclick = () => { $('toast').hidden = true; undoing?.(); undoing = null; };
+$('text').oninput = () => { const i = current(); if (!i || i.img) return; i.text = $('text').value; if (i.type === 'note') i.at = Date.now(); save(); draw(); };
+$('blanks').oninput = e => { (blanks[selected] ??= {})[e.target.dataset.f] = e.target.value; };
+$('board').onchange = () => { const i = current(), v = $('board').value; if (!i) return; if (v === '+') { $('board').value = i.board; $('boardname').value = ''; $('name').showModal(); return; } i.board = v; save(); draw(); };
+$('name').querySelector('form').onsubmit = () => { const v = $('boardname').value.trim(), i = current(); if (!v) return; if (!boards.includes(v)) boards.push(v); if (i) i.board = v; save(); draw(); };
+$('nameno').onclick = () => $('name').close();
+$('q').oninput = () => { shown = 120; selected = null; draw(); $('left').scrollTop = 0; };
+$('more').onclick = () => { shown += 120; draw(); };
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.tab; shown = 120; selected = null; draw(); $('left').scrollTop = 0; $('tabs').querySelector('[aria-pressed=true]').focus(); } };
+$('cards').onclick = e => { const b = e.target.closest('.card'); if (!b) return; const id = b.dataset.id; e.ctrlKey ? togglePick(id) : select(id); $('cards').querySelector(`[data-id="${id}"]`)?.focus({ preventScroll: true }); };
+$('cards').ondblclick = e => { if (!e.ctrlKey) copy(); };
+addEventListener('blur', () => setTimeout(() => { if (!document.hasFocus() && cameByShortcut && !waiting.length) { cameByShortcut = false; draw(); } }, 1500));
+
+// Settings
+$('gear').onclick = () => { drawSettings(); $('settings').showModal(); };
+$('done').onclick = () => $('settings').close();
+function drawSettings() {
+  const row = (name, label, act) => { const r = el('div', 'r'), b = el('button', '', label); b.onclick = () => { act(); save(); draw(); drawSettings(); }; r.append(el('span', '', name), b); return r; };
+  const apps = [...new Set([...blocked, ...items.map(i => i.app).filter(Boolean)])].sort();
+  $('blocks').replaceChildren(...(apps.length ? apps.map(a => row(a, blocked.includes(a) ? 'Record again' : 'Never record', () => { blocked = blocked.includes(a) ? blocked.filter(x => x !== a) : [...blocked, a]; })) : [el('p', '', 'Programs show up here once you copy something from them.')]));
+  $('boards').replaceChildren(...(boards.length > 1 ? boards.slice(1).map(b => row(b, 'Remove', () => { items.forEach(i => { if (i.board === b) i.board = 'Pinned'; }); boards = boards.filter(x => x !== b); if (tab === 'b:' + b) tab = 'all'; })) : []), el('p', '', boards.length > 1 ? 'Removing a collection moves its cards to Pinned.' : 'Choose a card, then “Keep in…” to make one.'));
+  $('keys').textContent = `${shortcut ? shortcut + ' opens this window from anywhere. ' : ''}Arrows choose a card, Enter ${shortcut ? 'pastes it' : 'copies it'}, Ctrl+1 to 9 takes one of the first nine, Ctrl+click builds a stack, Ctrl+N starts a note, Delete removes, Esc hides the window.`;
+}
+$('days').onchange = () => {
+  keepDays = +$('days').value; const before = items; prune(); save(); draw(); const n = before.length - items.length;
+  if (n) { $('settings').close(); toast(`Forgot ${n} older clips`, () => { items = before; keepDays = 0; $('days').value = '0'; save(); draw(); }); }
+};
+$('clear').onclick = () => {
+  $('settings').close(); const loose = items.filter(i => i.type === 'clip' && !i.board);
+  loose.length ? remove(new Set(loose.map(i => i.id)), `Cleared ${loose.length} clips. Collections and notes stay.`) : toast('No loose clips to clear.');
+};
+$('folder').onclick = async () => { await writeNow(); desktop.shell.showItemInFolder(FILE).catch(e => toast(e.message)); };
+
+function move(key) {                  // arrow keys follow the cards as they are laid out
+  const cards = [...$('cards').querySelectorAll('.card')], n = cards.findIndex(c => c.dataset.id === selected); if (n < 0) return;
+  let to = cards[n + (key === 'ArrowRight' ? 1 : -1)];
+  if (key === 'ArrowDown' || key === 'ArrowUp') {
+    const a = cards[n].getBoundingClientRect(), down = key === 'ArrowDown';
+    const ahead = cards.map(c => [c, c.getBoundingClientRect()]).filter(([, r]) => down ? r.top > a.top + 20 : r.top < a.top - 20);
+    ahead.sort(([, p], [, q]) => (Math.abs(p.top - a.top) - Math.abs(q.top - a.top)) * 10 + Math.abs(p.left - a.left) - Math.abs(q.left - a.left)); to = ahead[0]?.[0];
+  }
+  if (to) select(to.dataset.id, true);
+}
+addEventListener('keydown', e => {
+  if (document.querySelector('dialog[open]')) return;
+  const q = e.target === $('q'), free = q || e.target === document.body || $('cards').contains(e.target), k = e.key.toLowerCase();
+  const go = f => { e.preventDefault(); f(); };
+  if (e.ctrlKey && k === 'n') go(() => newNote());
+  else if (e.ctrlKey && k === 'f') go(() => { $('q').focus(); $('q').select(); });
+  else if (e.ctrlKey && /^[1-9]$/.test(k)) { const i = results()[k - 1]; if (i) go(() => { select(i.id, true); copy(); }); }
+  else if (e.key === 'Enter' && $('blanks').contains(e.target)) go(copy);
+  else if (e.key === 'Escape') { if ($('q').value) { $('q').value = ''; draw(); } else if (stack.length) { stack = []; draw(); } else if (mode === 'app') desktop.window.hide().catch(() => {}); }
+  else if (!free) return;
+  else if (/^Arrow/.test(e.key) && !(q && $('q').value && /Left|Right/.test(e.key))) go(() => { move(e.key); if (!q) $('q').focus({ preventScroll: true }); });
+  else if (e.key === 'Enter') go(copy);
+  else if (e.key === 'Delete' && !(q && $('q').value)) go(() => $('del').click());
+  else if (!q && e.key.length === 1 && !e.ctrlKey && !e.altKey && e.key !== ' ') $('q').focus();   // just start typing to search
+});
+for (const t of ['keydown', 'keyup', 'blur']) addEventListener(t, e => document.body.classList.toggle('ctrl', !!e.ctrlKey && t !== 'blur'));   // numbers show while Ctrl is held
+document.addEventListener('paste', e => {   // in the preview, Ctrl+V adds a clip by hand
+  if (mode !== 'preview' || /TEXTAREA|INPUT/.test(e.target.tagName) && !(e.target === $('q') && !$('q').value)) return;
+  const t = e.clipboardData?.getData('text/plain'); if (t) { e.preventDefault(); addClip(t, 'Pasted here'); }
+});
+
+/* ---------- 5. Saving: one JSON file in your own AppData folder ---------- */
+let saveTimer, writing = Promise.resolve();
+function save() { if (!canSave) return; tidySoon(); clearTimeout(saveTimer); saveTimer = setTimeout(writeNow, 400); }
+function writeNow() {
+  clearTimeout(saveTimer); if (!canSave) return writing;
+  // Write a second file, then swap it in, so a crash halfway never damages the good one.
+  writing = writing.then(async () => {
+    await desktop.fs.writeFile(FILE + '.new', JSON.stringify({ version: 1, keepDays, paused, boards, blocked, items }), 'utf8');
+    await desktop.fs.rename(FILE + '.new', FILE);
+  }).catch(e => banner(`Could not save: ${e.message}`, 'Try again', () => { banner(); writeNow(); }));
+  return writing;
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) writeNow(); });
+async function load() {
+  await desktop.fs.mkdir(DIR + '/images', { recursive: true });
+  let raw;
+  try { raw = await desktop.fs.readFile(FILE, 'utf8'); }
+  catch (e) { if (!e.message.startsWith('ENOENT')) throw e; items = []; canSave = true; return ''; }
+  let note = '';
+  try {
+    const d = JSON.parse(raw); if (!Array.isArray(d.items)) throw 0;
+    items = d.items.filter(i => i && typeof i.text === 'string' && i.id && Number.isFinite(i.at) && (!i.img || PICNAME.test(i.img)));
+    keepDays = [0, 1, 7, 30].includes(d.keepDays) ? d.keepDays : 30; paused = !!d.paused;
+    items.forEach(i => { i.board ||= ''; }); blocked = (d.blocked || []).filter(x => typeof x === 'string');
+    boards = [...new Set(['Pinned', ...(d.boards || []), ...items.map(i => i.board)])].filter(b => b && typeof b === 'string');
+  } catch {                           // unreadable file: set it aside, never overwrite it
+    const aside = `data-damaged-${Date.now()}.json`; await desktop.fs.rename(FILE, `${DIR}/${aside}`);
+    items = []; note = `The saved file was damaged. It is kept as ${aside} in the data folder, and a new one was started.`;
+  }
+  canSave = true; prune(); if (!note) tidyPictures(true); return note;
+}
+// Picture files whose clip is gone are deleted: after the Undo time, and when the app starts.
+const PICNAME = /^[0-9a-f]{32}$/, held = new Set();
+async function tidyPictures(all) {
+  if (!canSave) return;
+  await writeNow();
+  const used = new Set(items.map(i => i.img).filter(Boolean)); let names = [...held];
+  if (all) names = (await desktop.fs.readdir(DIR + '/images').catch(() => [])).map(f => f.name.split('.')[0]);
+  for (const n of new Set(names)) if (PICNAME.test(n) && !used.has(n)) {
+    held.delete(n); seen.delete(n + '.small');
+    for (const end of ['.png', '.small.png']) await desktop.fs.rm(`${DIR}/images/${n}${end}`, { force: true }).catch(() => {});
+  }
+  used.forEach(n => held.add(n));
+}
+let tidyTimer; const tidySoon = () => { clearTimeout(tidyTimer); tidyTimer = setTimeout(tidyPictures, 9000); };
+/* ---------- 6. The watcher: a small PowerShell loop that notices each copy ---------- */
+// Windows keeps a counter that goes up on every copy. The loop looks at that counter, and
+// reads the clipboard only when it changed. Copies marked private (as many password
+// managers do) are skipped. Text comes back as base64 so every language survives the trip;
+// pictures are saved as PNG files named after their contents, so the same one is kept once.
+const script = lines => lines.join(' ').replace(/ {2,}/g, ' ');
+const NATIVE = (...defs) => `$q=[char]34; $u=$null; try{ $u=Add-Type -Name Native -Namespace ClipDrawer -PassThru -MemberDefinition ('${defs.map(d => `[DllImport('+$q+'user32.dll'+$q+')] public static extern ${d};`).join(' ')}') }catch{ $u=$null };`;
+const WATCHER = script([
+  "$ErrorActionPreference='Stop';",
+  "Add-Type -AssemblyName System.Windows.Forms; Add-Type -AssemblyName System.Drawing;",
+  NATIVE('uint GetClipboardSequenceNumber()', 'IntPtr GetForegroundWindow()', 'uint GetWindowThreadProcessId(IntPtr h, out uint id)'),
+  "$dir=[IO.Path]::Combine($env:LOCALAPPDATA,'ClipDrawer','images');",
+  "function Get-App {",
+  "  try{",
+  "    [uint32]$id=0; [void]$u::GetWindowThreadProcessId($u::GetForegroundWindow(),[ref]$id); $p=Get-Process -Id $id; $name='';",
+  "    try{ $name=[string]$p.MainModule.FileVersionInfo.FileDescription }catch{ $name='' };",
+  "    if(-not $name.Trim()){ $name=$p.ProcessName };",
+  "    return [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($name.Trim()))",
+  "  }catch{ return '' }",
+  "};",
+  "function Save-Picture($g){",
+  "  if(($g.Width*$g.Height) -gt 40000000){ return 'BIG' };",
+  "  $ms=New-Object IO.MemoryStream; $g.Save($ms,[Drawing.Imaging.ImageFormat]::Png); $b=$ms.ToArray(); $ms.Dispose();",
+  "  $md=[Security.Cryptography.MD5]::Create(); $name=[BitConverter]::ToString($md.ComputeHash($b)).Replace('-','').ToLower(); $md.Dispose();",
+  "  $file=[IO.Path]::Combine($dir,$name+'.png');",
+  "  if(-not [IO.File]::Exists($file)){",
+  "    [IO.File]::WriteAllBytes($file,$b);",
+  "    $k=[Math]::Min(1.0,[Math]::Min(216/$g.Width,216/$g.Height));",
+  "    $small=New-Object Drawing.Bitmap($g,[int][Math]::Max(1,$g.Width*$k),[int][Math]::Max(1,$g.Height*$k));",
+  "    $small.Save([IO.Path]::Combine($dir,$name+'.small.png'),[Drawing.Imaging.ImageFormat]::Png); $small.Dispose()",
+  "  };",
+  "  return 'I '+$name+' '+$g.Width+' '+$g.Height",
+  "};",
+  "function Read-Clip {",
+  "  for($i=0; $i -lt 5; $i++){",
+  "    try{",
+  "      $d=[Windows.Forms.Clipboard]::GetDataObject(); if($null -eq $d){ return '' };",
+  "      $f=@($d.GetFormats($false));",
+  "      if(($f -contains 'ExcludeClipboardContentFromMonitorProcessing') -or ($f -contains 'Clipboard Viewer Ignore')){ return '' };",
+  "      if($f -contains 'CanIncludeInClipboardHistory'){ $s=$d.GetData('CanIncludeInClipboardHistory'); if(($s -is [IO.Stream]) -and ($s.ReadByte() -eq 0)){ return '' } };",
+  "      if($d.GetDataPresent('UnicodeText')){",
+  "        $t=[string]$d.GetData('UnicodeText'); if($t.Length -eq 0){ return '' }; if($t.Length -gt 200000){ return 'BIG' };",
+  "        return 'C '+[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($t))",
+  "      };",
+  "      if([Windows.Forms.Clipboard]::ContainsImage()){ $g=[Windows.Forms.Clipboard]::GetImage(); if($null -eq $g){ return '' }; try{ return (Save-Picture $g) }finally{ $g.Dispose() } };",
+  "      return ''",
+  "    }catch{ Start-Sleep -Milliseconds 80 }",
+  "  };",
+  "  return ''",
+  "};",
+  "$n=0; $last=''; $a='';",
+  "if($u){ $n=$u::GetClipboardSequenceNumber() }else{ $last=Read-Clip };",
+  "[Console]::Out.WriteLine('READY');",
+  "while($true){",
+  "  if($u){ Start-Sleep -Milliseconds 400; $m=$u::GetClipboardSequenceNumber(); if($m -eq $n){ continue }; $n=$m; $a=Get-App; Start-Sleep -Milliseconds 60; $t=Read-Clip }",
+  "  else{ Start-Sleep -Milliseconds 1500; $t=Read-Clip; if($t -ceq $last){ continue }; $last=$t };",
+  "  if($t){ [Console]::Out.WriteLine(($t+' '+$a).Trim()) }",
+  "}"
+]);
+// The helper waits for one-word requests. MARK remembers this window, PASTE waits until a
+// different window is in front and presses Ctrl+V there, IMG puts a saved picture on the clipboard,
+// OCR reads the words in a picture with the text reader built into Windows 10 and 11.
+const HELPER = script([
+  "$ErrorActionPreference='Stop';",
+  "Add-Type -AssemblyName System.Windows.Forms; Add-Type -AssemblyName System.Drawing;",
+  NATIVE('IntPtr GetForegroundWindow()'),
+  "$dir=[IO.Path]::Combine($env:LOCALAPPDATA,'ClipDrawer','images'); $h=$null;",
+  "$as=$null;",
+  "function Wait-For($op,$type){ $t=$script:as.MakeGenericMethod($type).Invoke($null,@($op)); if(-not $t.Wait(10000)){ throw 'slow' }; return $t.Result };",
+  "function Read-Words($path){",
+  "  if($null -eq $script:as){",
+  "    Add-Type -AssemblyName System.Runtime.WindowsRuntime;",
+  "    [void][Windows.Storage.StorageFile,Windows.Storage,ContentType=WindowsRuntime];",
+  "    [void][Windows.Graphics.Imaging.BitmapDecoder,Windows.Graphics,ContentType=WindowsRuntime];",
+  "    [void][Windows.Media.Ocr.OcrEngine,Windows.Foundation,ContentType=WindowsRuntime];",
+  "    $script:as=@([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { ($_.Name -eq 'AsTask') -and ($_.GetParameters().Count -eq 1) -and ($_.GetParameters()[0].ParameterType.Name -like 'IAsyncOperation*1') -and ($_.GetGenericArguments().Count -eq 1) })[0]",
+  "  };",
+  "  $engine=[Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages(); if($null -eq $engine){ return '' };",
+  "  $file=Wait-For ([Windows.Storage.StorageFile]::GetFileFromPathAsync($path)) ([Windows.Storage.StorageFile]);",
+  "  $s=Wait-For ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream]);",
+  "  try{",
+  "    $dec=Wait-For ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($s)) ([Windows.Graphics.Imaging.BitmapDecoder]);",
+  "    $bmp=Wait-For ($dec.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap]);",
+  "    $res=Wait-For ($engine.RecognizeAsync($bmp)) ([Windows.Media.Ocr.OcrResult]);",
+  "    return [string]::Join([string][char]10,@($res.Lines | ForEach-Object { $_.Text }))",
+  "  }finally{ $s.Dispose() }",
+  "};",
+  "while($null -ne ($l=[Console]::In.ReadLine())){",
+  "  $ok='NO';",
+  "  try{",
+  "    if($l -eq 'MARK'){ if($u){ $h=$u::GetForegroundWindow(); $ok='OK' } }",
+  "    elseif($l -eq 'PASTE'){",
+  "      for($i=0; $i -lt 30; $i++){",
+  "        $w=$u::GetForegroundWindow();",
+  "        if(($w -ne [IntPtr]::Zero) -and ($w -ne $h)){ Start-Sleep -Milliseconds 90; if($u::GetForegroundWindow() -eq $w){ [Windows.Forms.SendKeys]::SendWait('^v'); $ok='OK' }; break };",
+  "        Start-Sleep -Milliseconds 50",
+  "      }",
+  "    }",
+  "    elseif($l -match '^IMG ([0-9a-f]{32})$'){ $g=[Drawing.Image]::FromFile([IO.Path]::Combine($dir,$Matches[1]+'.png')); try{ [Windows.Forms.Clipboard]::SetImage($g); $ok='OK' }finally{ $g.Dispose() } }",
+  "    elseif($l -match '^OCR ([0-9a-f]{32})$'){ $r=Read-Words ([IO.Path]::Combine($dir,$Matches[1]+'.png')); $ok='OK '+[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes([string]$r)) }",
+  "  }catch{ $ok='NO' };",
+  "  [Console]::Out.WriteLine($ok)",
+  "}"
+]);
+const powershell = code => desktop.childProcess.spawn('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-STA', '-InputFormat', 'None', '-Command', code]);
+let helper = null, waiting = [], ownPicture = 0;
+function startHelper() {
+  const me = helper = powershell(HELPER); let rest = '';
+  me.stdout.on('data', c => { rest += c; const l = rest.split('\n'); rest = l.pop(); for (const x of l) if (x.trim()) waiting.shift()?.(x.startsWith('OK') && (plain(x.trim().slice(3)) || true)); });
+  const gone = () => { if (helper === me) { helper = null; waiting.splice(0).forEach(f => f(false)); } };
+  me.stderr.on('data', () => {}); me.on('exit', gone); me.on('error', gone);
+}
+let restTimer;                        // after 90 quiet seconds the helper closes and frees its memory
+function rest() { clearTimeout(restTimer); restTimer = setTimeout(() => { if (waiting.length) return rest(); const h = helper; helper = null; h?.kill().catch(() => {}); }, 90000); }
+function ask(line) {                  // true (or the text it read) when it worked, false if not
+  if (!helper) startHelper();
+  rest(); const me = helper;
+  return new Promise(done => {
+    const t = setTimeout(() => { if (helper === me) { helper = null; me.kill().catch(() => {}); waiting.splice(0).forEach(f => f(false)); } done(false); }, line.startsWith('OCR') ? 20000 : 6000);
+    waiting.push(ok => { clearTimeout(t); done(ok); });
+    me.stdin.write(line + '\n').catch(() => {});
+  });
+}
+const plain = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64 || ''), c => c.charCodeAt(0)));
+async function readPicture(name) {
+  if (mode !== 'app') return;
+  const words = await ask('OCR ' + name), i = items.find(x => x.img === name);
+  if (i && typeof words === 'string') { i.ocr = words.slice(0, 20000); save(); draw(); }
+}
+let watcher = null, crashes = 0;
+function startWatcher() {
+  if (watcher || paused) return drawRecording();
+  const me = watcher = powershell(WATCHER);
+  me.ready = false; let rest = '', err = '';
+  me.stdout.on('data', chunk => {
+    if (watcher !== me) return;       // paused meanwhile: ignore anything late
+    rest += chunk; const lines = rest.split('\n'); rest = lines.pop();
+    for (const l of lines.map(x => x.trim())) {
+      if (l === 'READY') { me.ready = true; crashes = 0; drawRecording(); }
+      else if (l.startsWith('BIG')) toast('That copy was too big to keep.');
+      else if (l.startsWith('I ')) {
+        const [, name, w, h, app] = l.split(' ');
+        if (Date.now() - ownPicture < 4000) ownPicture = 0;   // our own copy coming back
+        else if (PICNAME.test(name)) addClip(`Image ${w} × ${h}`, plain(app), name);
+      }
+      else if (l.startsWith('C ')) { const [, text, app] = l.split(' '); addClip(plain(text), plain(app)); }
+    }
+  });
+  me.stderr.on('data', c => { err = (err + c).slice(-300); });
+  const ended = why => {
+    if (watcher !== me) return; watcher = null; drawRecording();
+    if (++crashes <= 3) setTimeout(startWatcher, 2000 * crashes);
+    else banner(`Recording stopped: ${(why || err || 'PowerShell closed').trim().slice(0, 200)}`, 'Start again', () => { crashes = 0; banner(); startWatcher(); });
+  };
+  me.on('exit', () => ended()); me.on('error', e => ended(e.message));
+  drawRecording();
+}
+function setPaused(p) {
+  paused = p; save();
+  if (p) { const w = watcher; watcher = null; w?.kill().catch(() => {}); drawRecording(); } else { crashes = 0; startWatcher(); }
+  setTray();
+}
+function drawRecording() {
+  const on = !!watcher?.ready;
+  $('rec').hidden = mode !== 'app'; $('rec').classList.toggle('on', on);
+  $('rectext').textContent = paused ? 'Paused' : on ? 'Recording' : 'Starting…'; $('rec').title = paused ? 'Click to resume' : 'Click to pause';
+}
+$('rec').onclick = () => setPaused(!paused);
+/* ---------- 7. Living in Windows: icon, tray and the keyboard shortcut ---------- */
+function icon(size) {
+  const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d'), u = size / 256;
+  const box = (col, a, b, w, h, r) => { x.fillStyle = col; x.beginPath(); x.roundRect(a * u, b * u, w * u, h * u, r * u); x.fill(); };
+  const g = x.createLinearGradient(0, 0, size, size); g.addColorStop(0, '#ffd2b0'); g.addColorStop(.5, '#fff1d6'); g.addColorStop(1, '#8fd0f5');
+  box(g, 0, 0, 256, 256, 58); box('rgba(255,255,255,.6)', 62, 40, 132, 90, 20); box('rgba(255,255,255,.8)', 46, 68, 164, 100, 22); box('#fff', 30, 100, 196, 116, 28); box('#0a63e8', 96, 140, 64, 22, 11);
+  return c.toDataURL('image/png');
+}
+function openFromTray() { desktop.window.show().catch(() => {}); $('q').focus(); $('q').select(); }
+function setTray() {
+  desktop?.tray?.set({
+    icon: icon(64), iconIsTemplate: false, toolTip: paused ? 'Paused' : 'Recording copies',
+    menu: [{ label: 'Open', click: openFromTray }, { label: 'New note', click: () => { openFromTray(); newNote(); } }, { type: 'separator' },
+      { label: paused ? 'Resume recording' : 'Pause recording', click: () => setPaused(!paused) }]
+  }).catch(() => {});
+}
+async function setShortcut() {
+  for (const [keys, label] of [['Alt+Shift+V', 'Alt+Shift+V'], ['Alt+Shift+C', 'Alt+Shift+C'], ['Control+Shift+F9', 'Ctrl+Shift+F9']]) {
+    try { if (await desktop.globalShortcut.register(keys, () => { cameByShortcut = true; if (!helper) startHelper(); rest(); tab = 'all'; $('q').value = ''; selected = null; shown = 200; draw(); $('left').scrollTop = 0; openFromTray(); })) { shortcut = label; break; } } catch { /* taken or refused: try the next */ }
+  }
+}
+
+/* ---------- 8. Starting up ---------- */
+const ago = m => Date.now() - m * 6e4;
+function preview() {
+  mode = 'preview'; boards = ['Pinned', 'Replies'];
+  items = [
+    ['clip', 'Hi, your parcel is at the front desk. Call 98765 55501 or write to desk@example.com. Amount due ₹450.', 3, '', 'WhatsApp'],
+    ['clip', 'https://en.wikipedia.org/wiki/Clipboard_(computing)?utm_source=share', 9, '', 'Google Chrome'],
+    ['clip', '#e4572e', 21, '', 'Figma'], ['note', 'Shopping\nLED bulb, B22, 9 W\nPrinter paper\nAA batteries', 34],
+    ['clip', 'const total = cart\n  .map(i => i.price * i.qty)\n  .reduce((a, b) => a + b, 0);', 47, '', 'Visual Studio Code'],
+    ['clip', 'Room 2, 4:30 pm', 62, 'Pinned', 'Microsoft Outlook'],
+    ['clip', '1,250\n480\n3,999\n75', 80, '', 'Microsoft Excel'],
+    ['note', 'Thank a customer\nHi {name}, thank you for your order of {item}. It will reach you by {day}.', 96, 'Replies'],
+    ['clip', '#1f6f78', 130, '', 'Figma'], ['clip', 'ipconfig /flushdns', 1500, '', 'Windows Terminal'],
+    ['clip', 'Thanks for getting back to me so quickly. I have attached the updated file, and the changes are on page 3.', 1560, '', 'Microsoft Outlook']
+  ].map(([type, text, m, board = '', app], n) => ({ id: 's' + n, type, text, at: ago(m), board, app }));
+  const c = document.createElement('canvas'); c.width = 480; c.height = 340; const x = c.getContext('2d'), r = (f, ...b) => { x.fillStyle = f; x.fillRect(...b); }, t = (f, font, s, a, b) => { x.fillStyle = f; x.font = font + ' "Segoe UI",sans-serif'; x.fillText(s, a, b); };
+  r('#fff3df', 0, 0, 480, 340); r('#f2b134', 0, 0, 480, 92); t('#3a2503', '600 34px', 'Electricity bill', 28, 58); t('#3a2503', '600 64px', '₹1,840', 28, 180); t('#7a5a20', '24px', 'Due 5 January', 28, 222);
+  for (let n = 0; n < 9; n++) r(n === 7 ? '#d2571f' : '#f2b134', 28 + n * 48, 316 - [30, 38, 26, 44, 50, 34, 40, 66, 48][n], 34, [30, 38, 26, 44, 50, 34, 40, 66, 48][n]);
+  seen.set('sample', Promise.resolve(c.toDataURL()));
+  items.push({ id: 'pic', type: 'clip', text: 'Image 480 × 340', at: ago(14), board: '', app: 'Snipping Tool', img: 'sample', ocr: 'Electricity bill\n₹1,840\nDue 5 January' });
+  selected = 's0'; draw();
+}
+async function offerInstall() {
+  const st = await desktop?.install?.state().catch(() => 'unavailable') ?? 'unavailable';
+  const run = what => async () => { const r = await desktop.install[what]().catch(() => 'failed'); if (r === 'failed') toast('That did not work. Try again in a moment.'); else if (r === 'installed') offerInstall(); };
+  if (st === 'available') banner('Preview with sample clips; nothing here is saved. Install it to record your own copies.', 'Install as app', run('request'));
+  else if (st === 'installed' && desktop.install.open) banner('This is only the preview. The app is on this computer.', 'Open app', run('open'));
+  else banner('Preview with sample clips; nothing here is saved. To record your own copies, open this page in the Claude desktop app on Windows and choose “Install as app”.');
+}
+async function startApp() {
+  let note;
+  try { note = await load(); }
+  catch (e) { canSave = false; return banner(`Your saved clips could not be opened: ${e.message}`, 'Try again', startApp); }
+  banner(note); $('days').value = String(keepDays); $('folder').hidden = false; draw(); drawRecording();
+  setTray(); setShortcut(); startWatcher();
+}
+async function enterApp() {
+  mode = 'app'; items = []; selected = null; draw();
+  desktop.app.dock.setIcon(icon(256)).catch(() => {});
+  desktop.window.setOptions({ width: 1080, height: 720, minWidth: 420, minHeight: 480 }).catch(() => {});
+  if (await desktop.os.platform().catch(() => 'win32') !== 'win32') return banner('Recording works on Windows only.');
+  let s; for (let n = 0; n < 10; n++) { s = await desktop.permissions.state('full-access').catch(() => 'unavailable'); if (s !== 'unavailable') break; await new Promise(r => setTimeout(r, 1000)); }
+  if (s === 'granted') return startApp();
+  const ask = async () => {
+    const r = await desktop.permissions.request().catch(() => null);
+    if (r?.['full-access'] === 'granted') startApp();
+    else banner('Without full access the app cannot see what you copy or save it. You can allow it in Permissions.', 'Permissions', async () => { await desktop.permissions.manage().catch(() => {}); if (await desktop.permissions.state('full-access').catch(() => '') === 'granted') startApp(); });
+  };
+  banner('To start, Windows access is needed: the app reads text and pictures you copy and saves them as ordinary, unencrypted files on this PC. Nothing is uploaded.', 'Start recording', ask);
+}
+async function boot() {
+  draw();
+  const wait = setTimeout(() => { if (mode === 'opening') { preview(); banner('Preview with sample clips; nothing here is saved.'); } }, 1200);
+  desktop = await window.claude?.use?.('desktop').catch(() => null) ?? null;
+  clearTimeout(wait);
+  if (desktop?.fs) return enterApp();
+  if (mode !== 'preview') preview();
+  offerInstall();
+}
+boot();
+}
+</script>
+</body>
+</html>
