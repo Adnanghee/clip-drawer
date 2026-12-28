@@ -47,4 +47,4 @@ Recording needs Windows and the Claude desktop app, because the page uses Claude
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE)
